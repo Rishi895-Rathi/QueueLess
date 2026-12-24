@@ -21,4 +21,9 @@ public class AuthController {
     public RegisterBusinessResponse registerBusiness(@Valid @RequestBody RegisterBusinessRequest request) {
         return authService.registerBusiness(request);
     }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
+    }
 }
