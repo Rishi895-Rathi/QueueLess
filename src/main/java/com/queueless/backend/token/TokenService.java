@@ -25,7 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TokenService {
 
-    private static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
+    static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
 
     private final QueueTokenRepository tokenRepository;
     private final ServiceQueueRepository queueRepository;

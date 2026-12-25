@@ -6,6 +6,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
@@ -19,4 +21,12 @@ public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
 
     long countByQueueIdAndServiceDateAndStatusAndTokenNumberLessThan(
             UUID queueId, LocalDate serviceDate, TokenStatus status, int tokenNumber);
+
+    Optional<QueueToken> findFirstByQueueIdAndServiceDateAndStatusOrderByTokenNumberAsc(
+            UUID queueId, LocalDate serviceDate, TokenStatus status);
+
+    List<QueueToken> findByQueueIdAndServiceDateAndStatusInOrderByTokenNumberAsc(
+            UUID queueId, LocalDate serviceDate, Collection<TokenStatus> statuses);
+
+    Optional<QueueToken> findByIdAndQueueIdAndServiceDate(UUID id, UUID queueId, LocalDate serviceDate);
 }

@@ -1,0 +1,101 @@
+package com.queueless.backend.token;
+
+import com.queueless.backend.business.BusinessStatus;
+import com.queueless.backend.queue.QueueStatus;
+import com.queueless.backend.queue.ServiceQueue;
+import com.queueless.backend.queue.ServiceQueueRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class StaffTokenService {
+
+    private final QueueTokenRepository tokenRepository;
+    private final ServiceQueueRepository queueRepository;
+
+    @Transactional
+    public List<StaffTokenResponse> getActiveTokens(UUID businessId, UUID queueId) {
+        lockOwnedQueue(businessId, queueId);
+
+        return tokenRepository.findByQueueIdAndServiceDateAndStatusInOrderByTokenNumberAsc(
+                        queueId, today(), List.of(TokenStatus.WAITING, TokenStatus.CALLED, TokenStatus.SKIPPED))
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public StaffTokenResponse callNext(UUID businessId, UUID queueId) {
+        ServiceQueue queue = lockOwnedQueue(businessId, queueId);
+
+        if (queue.getStatus() == QueueStatus.PAUSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Queue is paused");
+        }
+
+        QueueToken token = tokenRepository.findFirstByQueueIdAndServiceDateAndStatusOrderByTokenNumberAsc(
+                        queueId, today(), TokenStatus.WAITING)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No customers waiting"));
+
+        token.updateStatus(TokenStatus.CALLED);
+        return toResponse(token);
+    }
+
+    @Transactional
+    public StaffTokenResponse serve(UUID businessId, UUID queueId, UUID tokenId) {
+        return changeStatus(businessId, queueId, tokenId, TokenStatus.CALLED, TokenStatus.SERVED);
+    }
+
+    @Transactional
+    public StaffTokenResponse skip(UUID businessId, UUID queueId, UUID tokenId) {
+        return changeStatus(businessId, queueId, tokenId, TokenStatus.CALLED, TokenStatus.SKIPPED);
+    }
+
+    @Transactional
+    public StaffTokenResponse recall(UUID businessId, UUID queueId, UUID tokenId) {
+        return changeStatus(businessId, queueId, tokenId, TokenStatus.SKIPPED, TokenStatus.CALLED);
+    }
+
+    private StaffTokenResponse changeStatus(UUID businessId, UUID queueId, UUID tokenId,
+                                            TokenStatus expected, TokenStatus next) {
+        lockOwnedQueue(businessId, queueId);
+
+        QueueToken token = tokenRepository.findByIdAndQueueIdAndServiceDate(tokenId, queueId, today())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Token not found"));
+
+        if (token.getStatus() != expected) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Token is " + token.getStatus());
+        }
+
+        token.updateStatus(next);
+        return toResponse(token);
+    }
+
+    private ServiceQueue lockOwnedQueue(UUID businessId, UUID queueId) {
+        ServiceQueue queue = queueRepository.findByIdForUpdate(queueId)
+                .filter(found -> found.getBusiness().getId().equals(businessId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Queue not found"));
+
+        if (queue.getBusiness().getStatus() != BusinessStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Business is inactive");
+        }
+
+        return queue;
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(TokenService.ZONE);
+    }
+
+    private StaffTokenResponse toResponse(QueueToken token) {
+        return new StaffTokenResponse(
+                token.getId(), token.getTokenNumber(), token.getCustomerName(), token.getStatus());
+    }
+}

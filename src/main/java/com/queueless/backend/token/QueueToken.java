@@ -68,4 +68,8 @@ public class QueueToken {
         this.accessKeyHash = accessKeyHash;
         this.status = TokenStatus.WAITING;
     }
+
+    void updateStatus(TokenStatus status) {
+        this.status = status;
+    }
 }
