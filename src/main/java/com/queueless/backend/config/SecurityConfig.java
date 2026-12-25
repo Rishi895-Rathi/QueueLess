@@ -25,6 +25,8 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/api/business/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")
+                        .requestMatchers(HttpMethod.POST, "/api/queues").hasRole("BUSINESS_ADMIN")
+                        .requestMatchers("/api/queues/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
