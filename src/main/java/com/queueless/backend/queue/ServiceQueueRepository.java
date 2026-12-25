@@ -1,0 +1,13 @@
+package com.queueless.backend.queue;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface ServiceQueueRepository extends JpaRepository<ServiceQueue, UUID> {
+
+    boolean existsByBusinessIdAndNameIgnoreCase(UUID businessId, String name);
+
+    List<ServiceQueue> findByBusinessIdOrderByNameAsc(UUID businessId);
+}
