@@ -5,6 +5,7 @@ import com.queueless.backend.queue.QueueStatus;
 import com.queueless.backend.queue.ServiceQueue;
 import com.queueless.backend.queue.ServiceQueueRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class TokenService {
 
     private final QueueTokenRepository tokenRepository;
     private final ServiceQueueRepository queueRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -57,6 +59,7 @@ public class TokenService {
         ));
 
         long peopleAhead = countPeopleAhead(token);
+        eventPublisher.publishEvent(new QueueChangedEvent(queueId));
 
         return new JoinQueueResponse(token.getId(), tokenNumber, accessKey,
                 peopleAhead, peopleAhead * queue.getAverageServiceMinutes());

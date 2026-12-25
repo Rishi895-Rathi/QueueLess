@@ -5,6 +5,7 @@ import com.queueless.backend.queue.QueueStatus;
 import com.queueless.backend.queue.ServiceQueue;
 import com.queueless.backend.queue.ServiceQueueRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class StaffTokenService {
 
     private final QueueTokenRepository tokenRepository;
     private final ServiceQueueRepository queueRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public List<StaffTokenResponse> getActiveTokens(UUID businessId, UUID queueId) {
@@ -45,6 +47,7 @@ public class StaffTokenService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No customers waiting"));
 
         token.updateStatus(TokenStatus.CALLED);
+        eventPublisher.publishEvent(new QueueChangedEvent(queueId));
         return toResponse(token);
     }
 
@@ -75,6 +78,7 @@ public class StaffTokenService {
         }
 
         token.updateStatus(next);
+        eventPublisher.publishEvent(new QueueChangedEvent(queueId));
         return toResponse(token);
     }
 

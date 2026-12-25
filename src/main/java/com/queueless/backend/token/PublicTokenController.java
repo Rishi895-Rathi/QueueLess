@@ -20,6 +20,7 @@ import java.util.UUID;
 public class PublicTokenController {
 
     private final TokenService tokenService;
+    private final LiveQueueService liveQueueService;
 
     @PostMapping("/queues/{queueId}/tokens")
     @ResponseStatus(HttpStatus.CREATED)
@@ -32,5 +33,10 @@ public class PublicTokenController {
     public TokenStatusResponse getStatus(@PathVariable UUID tokenId,
                                          @RequestHeader("X-Token-Key") String accessKey) {
         return tokenService.getStatus(tokenId, accessKey);
+    }
+
+    @GetMapping("/queues/{queueId}/live")
+    public QueueSnapshotResponse getLive(@PathVariable UUID queueId) {
+        return liveQueueService.getSnapshot(queueId);
     }
 }

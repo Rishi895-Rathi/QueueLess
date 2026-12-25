@@ -22,6 +22,8 @@ public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
     long countByQueueIdAndServiceDateAndStatusAndTokenNumberLessThan(
             UUID queueId, LocalDate serviceDate, TokenStatus status, int tokenNumber);
 
+    long countByQueueIdAndServiceDateAndStatus(UUID queueId, LocalDate serviceDate, TokenStatus status);
+
     Optional<QueueToken> findFirstByQueueIdAndServiceDateAndStatusOrderByTokenNumberAsc(
             UUID queueId, LocalDate serviceDate, TokenStatus status);
 
