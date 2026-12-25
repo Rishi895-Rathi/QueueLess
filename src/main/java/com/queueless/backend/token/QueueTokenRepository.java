@@ -1,0 +1,22 @@
+package com.queueless.backend.token;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.UUID;
+
+public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
+
+    @Query("select coalesce(max(t.tokenNumber), 0) from QueueToken t "
+            + "where t.queue.id = :queueId and t.serviceDate = :serviceDate")
+    int findLastTokenNumber(@Param("queueId") UUID queueId, @Param("serviceDate") LocalDate serviceDate);
+
+    boolean existsByQueueIdAndServiceDateAndCustomerPhoneAndStatusIn(
+            UUID queueId, LocalDate serviceDate, String customerPhone, Collection<TokenStatus> statuses);
+
+    long countByQueueIdAndServiceDateAndStatusAndTokenNumberLessThan(
+            UUID queueId, LocalDate serviceDate, TokenStatus status, int tokenNumber);
+}

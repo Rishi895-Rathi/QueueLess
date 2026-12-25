@@ -1,0 +1,106 @@
+package com.queueless.backend.token;
+
+import com.queueless.backend.business.BusinessStatus;
+import com.queueless.backend.queue.QueueStatus;
+import com.queueless.backend.queue.ServiceQueue;
+import com.queueless.backend.queue.ServiceQueueRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class TokenService {
+
+    private static final ZoneId ZONE = ZoneId.of("Asia/Kolkata");
+
+    private final QueueTokenRepository tokenRepository;
+    private final ServiceQueueRepository queueRepository;
+    private final SecureRandom secureRandom = new SecureRandom();
+
+    @Transactional
+    public JoinQueueResponse join(UUID queueId, JoinQueueRequest request) {
+        ServiceQueue queue = queueRepository.findByIdForUpdate(queueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Queue not found"));
+
+        if (queue.getStatus() != QueueStatus.OPEN
+                || queue.getBusiness().getStatus() != BusinessStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Queue is not accepting customers");
+        }
+
+        LocalDate today = LocalDate.now(ZONE);
+
+        if (tokenRepository.existsByQueueIdAndServiceDateAndCustomerPhoneAndStatusIn(
+                queueId, today, request.customerPhone(), List.of(TokenStatus.WAITING, TokenStatus.CALLED))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This phone already has an active token");
+        }
+
+        int tokenNumber = tokenRepository.findLastTokenNumber(queueId, today) + 1;
+        String accessKey = generateAccessKey();
+
+        QueueToken token = tokenRepository.save(new QueueToken(
+                queue, today, tokenNumber, request.customerName().trim(),
+                request.customerPhone(), hash(accessKey)
+        ));
+
+        long peopleAhead = countPeopleAhead(token);
+
+        return new JoinQueueResponse(token.getId(), tokenNumber, accessKey,
+                peopleAhead, peopleAhead * queue.getAverageServiceMinutes());
+    }
+
+    @Transactional(readOnly = true)
+    public TokenStatusResponse getStatus(UUID tokenId, String accessKey) {
+        QueueToken token = tokenRepository.findById(tokenId)
+                .filter(found -> matches(accessKey, found.getAccessKeyHash()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Token not found"));
+
+        long peopleAhead = 0;
+
+        if (token.getStatus() == TokenStatus.WAITING) {
+            peopleAhead = countPeopleAhead(token);
+        }
+
+        return new TokenStatusResponse(token.getTokenNumber(), token.getQueue().getName(), token.getStatus(),
+                peopleAhead, peopleAhead * token.getQueue().getAverageServiceMinutes());
+    }
+
+    private long countPeopleAhead(QueueToken token) {
+        return tokenRepository.countByQueueIdAndServiceDateAndStatusAndTokenNumberLessThan(
+                token.getQueue().getId(), token.getServiceDate(), TokenStatus.WAITING, token.getTokenNumber());
+    }
+
+    private String generateAccessKey() {
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private boolean matches(String accessKey, String expectedHash) {
+        return MessageDigest.isEqual(
+                hash(accessKey).getBytes(StandardCharsets.UTF_8),
+                expectedHash.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String hash(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+}
