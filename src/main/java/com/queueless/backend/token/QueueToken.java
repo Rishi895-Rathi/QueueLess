@@ -58,6 +58,10 @@ public class QueueToken {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    private Instant calledAt;
+
+    private Instant servedAt;
+
     public QueueToken(ServiceQueue queue, LocalDate serviceDate, int tokenNumber,
                       String customerName, String customerPhone, String accessKeyHash) {
         this.queue = queue;
@@ -71,5 +75,13 @@ public class QueueToken {
 
     void updateStatus(TokenStatus status) {
         this.status = status;
+
+        if (status == TokenStatus.CALLED) {
+            this.calledAt = Instant.now();
+        }
+
+        if (status == TokenStatus.SERVED) {
+            this.servedAt = Instant.now();
+        }
     }
 }

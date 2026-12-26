@@ -31,6 +31,7 @@ public class TokenService {
     private final QueueTokenRepository tokenRepository;
     private final ServiceQueueRepository queueRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final WaitTimeEstimator waitTimeEstimator;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -62,7 +63,7 @@ public class TokenService {
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
 
         return new JoinQueueResponse(token.getId(), tokenNumber, accessKey,
-                peopleAhead, peopleAhead * queue.getAverageServiceMinutes());
+                peopleAhead, waitTimeEstimator.estimateMinutes(queue, today, peopleAhead));
     }
 
     @Transactional(readOnly = true)
@@ -103,7 +104,8 @@ public class TokenService {
         }
 
         return new TokenStatusResponse(token.getTokenNumber(), token.getQueue().getName(), token.getStatus(),
-                peopleAhead, peopleAhead * token.getQueue().getAverageServiceMinutes());
+                peopleAhead,
+                waitTimeEstimator.estimateMinutes(token.getQueue(), token.getServiceDate(), peopleAhead));
     }
 
     private long countPeopleAhead(QueueToken token) {

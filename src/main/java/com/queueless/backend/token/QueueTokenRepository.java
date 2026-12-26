@@ -34,4 +34,7 @@ public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
             UUID queueId, LocalDate serviceDate, Collection<TokenStatus> statuses);
 
     Optional<QueueToken> findByIdAndQueueIdAndServiceDate(UUID id, UUID queueId, LocalDate serviceDate);
+
+    List<QueueToken> findTop10ByQueueIdAndServiceDateAndStatusAndCalledAtIsNotNullOrderByServedAtDesc(
+            UUID queueId, LocalDate serviceDate, TokenStatus status);
 }

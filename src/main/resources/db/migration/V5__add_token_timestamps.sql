@@ -1,0 +1,2 @@
+ALTER TABLE queue_tokens ADD COLUMN called_at TIMESTAMPTZ;
+ALTER TABLE queue_tokens ADD COLUMN served_at TIMESTAMPTZ;
