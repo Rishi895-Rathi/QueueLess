@@ -1,0 +1,6 @@
+package com.queueless.backend.user;
+
+import java.util.UUID;
+
+public record StaffResponse(UUID id, String fullName, String email, Role role) {
+}
