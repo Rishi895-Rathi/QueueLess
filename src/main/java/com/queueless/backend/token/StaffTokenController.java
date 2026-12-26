@@ -1,5 +1,6 @@
 package com.queueless.backend.token;
 
+import com.queueless.backend.queue.QueueStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -46,6 +48,21 @@ public class StaffTokenController {
     public StaffTokenResponse recall(@AuthenticationPrincipal Jwt jwt,
                                      @PathVariable UUID queueId, @PathVariable UUID tokenId) {
         return staffTokenService.recall(businessId(jwt), queueId, tokenId);
+    }
+
+    @PostMapping("/pause")
+    public Map<String, QueueStatus> pause(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId) {
+        return staffTokenService.changeQueueStatus(businessId(jwt), queueId, QueueStatus.PAUSED);
+    }
+
+    @PostMapping("/resume")
+    public Map<String, QueueStatus> resume(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId) {
+        return staffTokenService.changeQueueStatus(businessId(jwt), queueId, QueueStatus.OPEN);
+    }
+
+    @PostMapping("/close")
+    public Map<String, QueueStatus> close(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId) {
+        return staffTokenService.changeQueueStatus(businessId(jwt), queueId, QueueStatus.CLOSED);
     }
 
     private UUID businessId(Jwt jwt) {

@@ -16,6 +16,9 @@ public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
             + "where t.queue.id = :queueId and t.serviceDate = :serviceDate")
     int findLastTokenNumber(@Param("queueId") UUID queueId, @Param("serviceDate") LocalDate serviceDate);
 
+    @Query("select t.queue.id from QueueToken t where t.id = :tokenId")
+    Optional<UUID> findQueueId(@Param("tokenId") UUID tokenId);
+
     boolean existsByQueueIdAndServiceDateAndCustomerPhoneAndStatusIn(
             UUID queueId, LocalDate serviceDate, String customerPhone, Collection<TokenStatus> statuses);
 

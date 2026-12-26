@@ -54,4 +54,8 @@ public class ServiceQueue {
         this.averageServiceMinutes = averageServiceMinutes;
         this.status = QueueStatus.OPEN;
     }
+
+    public void updateStatus(QueueStatus status) {
+        this.status = status;
+    }
 }

@@ -1,5 +1,6 @@
 package com.queueless.backend.token;
 
+import com.queueless.backend.queue.ServiceQueue;
 import com.queueless.backend.queue.ServiceQueueRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,9 +22,8 @@ public class LiveQueueService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public QueueSnapshotResponse getSnapshot(UUID queueId) {
-        if (!queueRepository.existsById(queueId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Queue not found");
-        }
+        ServiceQueue queue = queueRepository.findById(queueId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Queue not found"));
 
         LocalDate today = LocalDate.now(TokenService.ZONE);
 
@@ -37,6 +37,6 @@ public class LiveQueueService {
         long waitingCount = tokenRepository.countByQueueIdAndServiceDateAndStatus(
                 queueId, today, TokenStatus.WAITING);
 
-        return new QueueSnapshotResponse(queueId, calledTokens, waitingCount);
+        return new QueueSnapshotResponse(queueId, queue.getStatus(), calledTokens, waitingCount);
     }
 }

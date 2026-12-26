@@ -67,10 +67,35 @@ public class TokenService {
 
     @Transactional(readOnly = true)
     public TokenStatusResponse getStatus(UUID tokenId, String accessKey) {
-        QueueToken token = tokenRepository.findById(tokenId)
-                .filter(found -> matches(accessKey, found.getAccessKeyHash()))
+        return toStatusResponse(findOwnToken(tokenId, accessKey));
+    }
+
+    @Transactional
+    public TokenStatusResponse cancel(UUID tokenId, String accessKey) {
+        UUID queueId = tokenRepository.findQueueId(tokenId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Token not found"));
 
+        queueRepository.findByIdForUpdate(queueId);
+
+        QueueToken token = findOwnToken(tokenId, accessKey);
+
+        if (token.getStatus() == TokenStatus.SERVED || token.getStatus() == TokenStatus.CANCELLED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Token is " + token.getStatus());
+        }
+
+        token.updateStatus(TokenStatus.CANCELLED);
+        eventPublisher.publishEvent(new QueueChangedEvent(queueId));
+
+        return toStatusResponse(token);
+    }
+
+    private QueueToken findOwnToken(UUID tokenId, String accessKey) {
+        return tokenRepository.findById(tokenId)
+                .filter(found -> matches(accessKey, found.getAccessKeyHash()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Token not found"));
+    }
+
+    private TokenStatusResponse toStatusResponse(QueueToken token) {
         long peopleAhead = 0;
 
         if (token.getStatus() == TokenStatus.WAITING) {

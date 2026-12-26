@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -64,6 +65,16 @@ public class StaffTokenService {
     @Transactional
     public StaffTokenResponse recall(UUID businessId, UUID queueId, UUID tokenId) {
         return changeStatus(businessId, queueId, tokenId, TokenStatus.SKIPPED, TokenStatus.CALLED);
+    }
+
+    @Transactional
+    public Map<String, QueueStatus> changeQueueStatus(UUID businessId, UUID queueId, QueueStatus status) {
+        ServiceQueue queue = lockOwnedQueue(businessId, queueId);
+
+        queue.updateStatus(status);
+        eventPublisher.publishEvent(new QueueChangedEvent(queueId));
+
+        return Map.of("status", queue.getStatus());
     }
 
     private StaffTokenResponse changeStatus(UUID businessId, UUID queueId, UUID tokenId,

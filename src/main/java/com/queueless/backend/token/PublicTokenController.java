@@ -35,6 +35,12 @@ public class PublicTokenController {
         return tokenService.getStatus(tokenId, accessKey);
     }
 
+    @PostMapping("/tokens/{tokenId}/cancel")
+    public TokenStatusResponse cancel(@PathVariable UUID tokenId,
+                                      @RequestHeader("X-Token-Key") String accessKey) {
+        return tokenService.cancel(tokenId, accessKey);
+    }
+
     @GetMapping("/queues/{queueId}/live")
     public QueueSnapshotResponse getLive(@PathVariable UUID queueId) {
         return liveQueueService.getSnapshot(queueId);
