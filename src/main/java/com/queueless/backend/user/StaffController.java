@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,6 +33,16 @@ public class StaffController {
     @GetMapping
     public List<StaffResponse> getStaff(@AuthenticationPrincipal Jwt jwt) {
         return staffService.getStaff(businessId(jwt));
+    }
+
+    @PostMapping("/{staffId}/deactivate")
+    public StaffResponse deactivate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID staffId) {
+        return staffService.changeActive(businessId(jwt), staffId, false);
+    }
+
+    @PostMapping("/{staffId}/activate")
+    public StaffResponse activate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID staffId) {
+        return staffService.changeActive(businessId(jwt), staffId, true);
     }
 
     private UUID businessId(Jwt jwt) {

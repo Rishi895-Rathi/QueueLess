@@ -50,6 +50,17 @@ public class StaffService {
                 .toList();
     }
 
+    @Transactional
+    public StaffResponse changeActive(UUID businessId, UUID staffId, boolean active) {
+        findActiveBusiness(businessId);
+
+        User staff = userRepository.findByIdAndBusinessIdAndRole(staffId, businessId, Role.STAFF)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found"));
+
+        staff.updateActive(active);
+        return toResponse(staff);
+    }
+
     private Business findActiveBusiness(UUID businessId) {
         Business business = businessRepository.findById(businessId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Business not found"));
@@ -62,6 +73,7 @@ public class StaffService {
     }
 
     private StaffResponse toResponse(User user) {
-        return new StaffResponse(user.getId(), user.getFullName(), user.getEmail(), user.getRole());
+        return new StaffResponse(
+                user.getId(), user.getFullName(), user.getEmail(), user.getRole(), user.isActive());
     }
 }

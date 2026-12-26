@@ -56,6 +56,10 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
 
+        if (!user.isActive()) {
+            throw new InvalidCredentialsException();
+        }
+
         if (user.getBusiness() != null && user.getBusiness().getStatus() == BusinessStatus.INACTIVE) {
             throw new InvalidCredentialsException();
         }

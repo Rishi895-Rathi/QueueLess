@@ -47,6 +47,9 @@ public class User {
     @Column(nullable = false, length = 30)
     private Role role;
 
+    @Column(nullable = false)
+    private boolean active;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -57,5 +60,10 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+        this.active = true;
+    }
+
+    void updateActive(boolean active) {
+        this.active = active;
     }
 }
