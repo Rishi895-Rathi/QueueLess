@@ -25,6 +25,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/business/me").hasRole("BUSINESS_ADMIN")
                         .requestMatchers("/api/business/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")
                         .requestMatchers(HttpMethod.POST, "/api/queues").hasRole("BUSINESS_ADMIN")
                         .requestMatchers("/api/queues/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")

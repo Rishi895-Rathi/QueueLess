@@ -5,5 +5,6 @@ public enum TokenStatus {
     CALLED,
     SERVED,
     SKIPPED,
-    CANCELLED
+    CANCELLED,
+    EXPIRED
 }

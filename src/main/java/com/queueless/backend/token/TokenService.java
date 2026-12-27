@@ -16,6 +16,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -42,6 +43,10 @@ public class TokenService {
         if (queue.getStatus() != QueueStatus.OPEN
                 || queue.getBusiness().getStatus() != BusinessStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Queue is not accepting customers");
+        }
+
+        if (!queue.getBusiness().isOpenAt(LocalDateTime.now(ZONE))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Business is closed right now");
         }
 
         LocalDate today = LocalDate.now(ZONE);
@@ -82,7 +87,8 @@ public class TokenService {
 
         QueueToken token = findOwnToken(tokenId, accessKey);
 
-        if (token.getStatus() == TokenStatus.SERVED || token.getStatus() == TokenStatus.CANCELLED) {
+        if (token.getStatus() == TokenStatus.SERVED || token.getStatus() == TokenStatus.CANCELLED
+                || token.getStatus() == TokenStatus.EXPIRED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Token is " + token.getStatus());
         }
 
