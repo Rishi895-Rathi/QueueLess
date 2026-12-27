@@ -59,6 +59,8 @@ public class TokenService {
                 request.customerPhone(), hash(accessKey)
         ));
 
+        token.updateCustomerEmail(request.customerEmail());
+
         long peopleAhead = countPeopleAhead(token);
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
 

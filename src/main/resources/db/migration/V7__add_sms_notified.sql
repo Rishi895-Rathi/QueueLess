@@ -1,0 +1,1 @@
+ALTER TABLE queue_tokens ADD COLUMN sms_notified_at TIMESTAMPTZ;

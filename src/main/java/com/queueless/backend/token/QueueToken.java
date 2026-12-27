@@ -62,6 +62,18 @@ public class QueueToken {
 
     private Instant servedAt;
 
+    private String customerEmail;
+
+    private Instant calledNotifiedAt;
+
+    private Instant smsNotifiedAt;
+
+    void updateCustomerEmail(String customerEmail) {
+        if (customerEmail != null && !customerEmail.isBlank()) {
+            this.customerEmail = customerEmail.trim();
+        }
+    }
+
     public QueueToken(ServiceQueue queue, LocalDate serviceDate, int tokenNumber,
                       String customerName, String customerPhone, String accessKeyHash) {
         this.queue = queue;
