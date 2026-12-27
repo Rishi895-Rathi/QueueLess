@@ -30,6 +30,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/queues/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")
                         .requestMatchers("/ws").permitAll()
                         .requestMatchers("/api/staff/**").hasRole("BUSINESS_ADMIN")
+                        .requestMatchers("/api/analytics").hasRole("BUSINESS_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
