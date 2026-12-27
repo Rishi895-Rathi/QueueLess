@@ -48,7 +48,7 @@ public class JwtConfig {
                 .build();
 
         OAuth2TokenValidator<Jwt> activeUser = jwt -> {
-            if (userRepository.existsByIdAndActiveTrue(UUID.fromString(jwt.getSubject()))) {
+            if (userRepository.canAccess(UUID.fromString(jwt.getSubject()))) {
                 return OAuth2TokenValidatorResult.success();
             }
 

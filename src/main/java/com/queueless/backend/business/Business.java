@@ -50,4 +50,9 @@ public class Business {
         this.phone = phone;
         this.status = BusinessStatus.ACTIVE;
     }
+
+    // Sirf Super Admin ke activate/deactivate ke liye
+    public void updateStatus(BusinessStatus status) {
+        this.status = status;
+    }
 }
