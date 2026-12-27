@@ -1,5 +1,6 @@
 package com.queueless.backend.token;
 
+import com.queueless.backend.audit.AuditService;
 import com.queueless.backend.business.BusinessStatus;
 import com.queueless.backend.queue.QueueStatus;
 import com.queueless.backend.queue.ServiceQueue;
@@ -33,6 +34,7 @@ public class TokenService {
     private final ServiceQueueRepository queueRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final WaitTimeEstimator waitTimeEstimator;
+    private final AuditService auditService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -93,6 +95,7 @@ public class TokenService {
         }
 
         token.updateStatus(TokenStatus.CANCELLED);
+        auditService.record(token.getQueue().getBusiness().getId(), "TOKEN_CANCELLED", token.getId());
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
 
         return toStatusResponse(token);

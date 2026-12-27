@@ -1,5 +1,6 @@
 package com.queueless.backend.token;
 
+import com.queueless.backend.audit.AuditService;
 import com.queueless.backend.business.BusinessStatus;
 import com.queueless.backend.queue.QueueStatus;
 import com.queueless.backend.queue.ServiceQueue;
@@ -23,6 +24,7 @@ public class StaffTokenService {
     private final QueueTokenRepository tokenRepository;
     private final ServiceQueueRepository queueRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
 
     @Transactional
     public List<StaffTokenResponse> getActiveTokens(UUID businessId, UUID queueId) {
@@ -48,6 +50,7 @@ public class StaffTokenService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No customers waiting"));
 
         token.updateStatus(TokenStatus.CALLED);
+        auditService.record(businessId, "TOKEN_CALLED", token.getId());
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
         return toResponse(token);
     }
@@ -72,6 +75,7 @@ public class StaffTokenService {
         ServiceQueue queue = lockOwnedQueue(businessId, queueId);
 
         queue.updateStatus(status);
+        auditService.record(businessId, "QUEUE_" + status, queueId);
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
 
         return Map.of("status", queue.getStatus());
@@ -89,6 +93,13 @@ public class StaffTokenService {
         }
 
         token.updateStatus(next);
+        String action = "TOKEN_" + next;
+
+        if (expected == TokenStatus.SKIPPED) {
+            action = "TOKEN_RECALLED";
+        }
+
+        auditService.record(businessId, action, token.getId());
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
         return toResponse(token);
     }

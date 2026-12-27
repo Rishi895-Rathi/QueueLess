@@ -1,5 +1,6 @@
 package com.queueless.backend.user;
 
+import com.queueless.backend.audit.AuditService;
 import com.queueless.backend.business.Business;
 import com.queueless.backend.business.BusinessRepository;
 import com.queueless.backend.business.BusinessStatus;
@@ -22,6 +23,7 @@ public class StaffService {
     private final UserRepository userRepository;
     private final BusinessRepository businessRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     @Transactional
     public StaffResponse createStaff(UUID businessId, CreateStaffRequest request) {
@@ -58,6 +60,13 @@ public class StaffService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff not found"));
 
         staff.updateActive(active);
+        String action = "STAFF_DEACTIVATED";
+
+        if (active) {
+            action = "STAFF_ACTIVATED";
+        }
+
+        auditService.record(businessId, action, staff.getId());
         return toResponse(staff);
     }
 

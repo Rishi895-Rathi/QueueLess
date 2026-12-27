@@ -1,5 +1,6 @@
 package com.queueless.backend.admin;
 
+import com.queueless.backend.audit.AuditService;
 import com.queueless.backend.business.Business;
 import com.queueless.backend.business.BusinessRepository;
 import com.queueless.backend.business.BusinessStatus;
@@ -23,6 +24,7 @@ public class AdminService {
     private final BusinessRepository businessRepository;
     private final ServiceQueueRepository queueRepository;
     private final QueueTokenRepository tokenRepository;
+    private final AuditService auditService;
 
     @Transactional(readOnly = true)
     public List<BusinessSummaryResponse> getBusinesses() {
@@ -37,14 +39,13 @@ public class AdminService {
         Business business = businessRepository.findById(businessId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Business not found"));
 
-        // Delete nahi karte, sirf status badalte hain, taaki data aur history bani rahe
         business.updateStatus(status);
+        auditService.record(businessId, "BUSINESS_" + status, businessId);
         log.info("Super admin changed business {} status to {}", businessId, status);
 
         return toResponse(business);
     }
 
-    // Sirf ginti, customers ka koi personal data Super Admin ko nahi bhejte
     @Transactional(readOnly = true)
     public PlatformStatsResponse getStats() {
         return new PlatformStatsResponse(
