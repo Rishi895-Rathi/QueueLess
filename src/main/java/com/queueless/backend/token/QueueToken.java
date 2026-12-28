@@ -69,6 +69,11 @@ public class QueueToken {
 
     private Instant smsNotifiedAt;
 
+    // Alert ek hi baar jaaye, isliye bhejne ka time yaad rakhte hain
+    private Instant approachingNotifiedAt;
+
+    private Instant closedNotifiedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "counter_id")
     private Counter counter;
