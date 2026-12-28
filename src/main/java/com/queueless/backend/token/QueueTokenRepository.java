@@ -22,6 +22,8 @@ public interface QueueTokenRepository extends JpaRepository<QueueToken, UUID> {
     boolean existsByQueueIdAndServiceDateAndCustomerPhoneAndStatusIn(
             UUID queueId, LocalDate serviceDate, String customerPhone, Collection<TokenStatus> statuses);
 
+    boolean existsByCounterIdAndServiceDateAndStatus(UUID counterId, LocalDate serviceDate, TokenStatus status);
+
     long countByQueueIdAndServiceDateAndStatusAndTokenNumberLessThan(
             UUID queueId, LocalDate serviceDate, TokenStatus status, int tokenNumber);
 

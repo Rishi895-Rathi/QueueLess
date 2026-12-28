@@ -49,11 +49,17 @@ public class EmailNotifier {
     }
 
     private void send(QueueToken token) {
+        String place = "the counter";
+
+        if (token.getCounter() != null) {
+            place = token.getCounter().getName();
+        }
+
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(token.getCustomerEmail());
         message.setSubject("Your turn has come: token " + token.getTokenNumber());
-        message.setText("Token " + token.getTokenNumber() + " is being called. Please come to the counter.");
+        message.setText("Token " + token.getTokenNumber() + " is being called. Please go to " + place + ".");
 
         try {
             mailSender.send(message);

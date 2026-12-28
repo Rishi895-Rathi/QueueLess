@@ -109,14 +109,20 @@ public class TokenService {
 
     private TokenStatusResponse toStatusResponse(QueueToken token) {
         long peopleAhead = 0;
+        String counterName = null;
 
         if (token.getStatus() == TokenStatus.WAITING) {
             peopleAhead = countPeopleAhead(token);
         }
 
+        if (token.getStatus() == TokenStatus.CALLED && token.getCounter() != null) {
+            counterName = token.getCounter().getName();
+        }
+
         return new TokenStatusResponse(token.getTokenNumber(), token.getQueue().getName(), token.getStatus(),
                 peopleAhead,
-                waitTimeEstimator.estimateMinutes(token.getQueue(), token.getServiceDate(), peopleAhead));
+                waitTimeEstimator.estimateMinutes(token.getQueue(), token.getServiceDate(), peopleAhead),
+                counterName);
     }
 
     private long countPeopleAhead(QueueToken token) {

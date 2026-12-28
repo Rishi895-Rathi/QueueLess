@@ -1,6 +1,7 @@
 package com.queueless.backend.token;
 
 import com.queueless.backend.queue.ServiceQueue;
+import com.queueless.backend.counter.Counter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -67,6 +68,14 @@ public class QueueToken {
     private Instant calledNotifiedAt;
 
     private Instant smsNotifiedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counter_id")
+    private Counter counter;
+
+    void assignCounter(Counter counter) {
+        this.counter = counter;
+    }
 
     void updateCustomerEmail(String customerEmail) {
         if (customerEmail != null && !customerEmail.isBlank()) {

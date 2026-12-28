@@ -3,6 +3,8 @@ package com.queueless.backend.queue;
 import com.queueless.backend.business.Business;
 import com.queueless.backend.business.BusinessRepository;
 import com.queueless.backend.business.BusinessStatus;
+import com.queueless.backend.counter.Counter;
+import com.queueless.backend.counter.CounterRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ public class QueueService {
 
     private final ServiceQueueRepository queueRepository;
     private final BusinessRepository businessRepository;
+    private final CounterRepository counterRepository;
 
     @Transactional
     public QueueResponse createQueue(UUID businessId, CreateQueueRequest request) {
@@ -31,6 +34,7 @@ public class QueueService {
         ServiceQueue queue = queueRepository.save(
                 new ServiceQueue(business, name, request.averageServiceMinutes())
         );
+        counterRepository.save(new Counter(queue, "Counter 1"));
 
         return toResponse(queue);
     }

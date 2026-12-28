@@ -28,6 +28,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/business/me").hasRole("BUSINESS_ADMIN")
                         .requestMatchers("/api/business/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")
                         .requestMatchers(HttpMethod.POST, "/api/queues").hasRole("BUSINESS_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/queues/*/counters", "/api/queues/*/counters/*/activate",
+                                "/api/queues/*/counters/*/deactivate").hasRole("BUSINESS_ADMIN")
                         .requestMatchers("/api/queues/**").hasAnyRole("BUSINESS_ADMIN", "STAFF")
                         .requestMatchers("/ws").permitAll()
                         .requestMatchers("/api/staff/**").hasRole("BUSINESS_ADMIN")

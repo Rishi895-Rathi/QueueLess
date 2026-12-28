@@ -27,9 +27,10 @@ public class StaffTokenController {
         return staffTokenService.getActiveTokens(businessId(jwt), queueId);
     }
 
-    @PostMapping("/call-next")
-    public StaffTokenResponse callNext(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId) {
-        return staffTokenService.callNext(businessId(jwt), queueId);
+    @PostMapping("/counters/{counterId}/call-next")
+    public StaffTokenResponse callNext(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId,
+                                       @PathVariable UUID counterId) {
+        return staffTokenService.callNext(businessId(jwt), queueId, counterId);
     }
 
     @PostMapping("/tokens/{tokenId}/serve")
@@ -44,10 +45,10 @@ public class StaffTokenController {
         return staffTokenService.skip(businessId(jwt), queueId, tokenId);
     }
 
-    @PostMapping("/tokens/{tokenId}/recall")
-    public StaffTokenResponse recall(@AuthenticationPrincipal Jwt jwt,
-                                     @PathVariable UUID queueId, @PathVariable UUID tokenId) {
-        return staffTokenService.recall(businessId(jwt), queueId, tokenId);
+    @PostMapping("/counters/{counterId}/tokens/{tokenId}/recall")
+    public StaffTokenResponse recall(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId,
+                                     @PathVariable UUID counterId, @PathVariable UUID tokenId) {
+        return staffTokenService.recall(businessId(jwt), queueId, counterId, tokenId);
     }
 
     @PostMapping("/pause")

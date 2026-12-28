@@ -1,6 +1,8 @@
 package com.queueless.backend.token;
 
 import com.queueless.backend.audit.AuditService;
+import com.queueless.backend.counter.Counter;
+import com.queueless.backend.counter.CounterRepository;
 import com.queueless.backend.business.BusinessStatus;
 import com.queueless.backend.queue.QueueStatus;
 import com.queueless.backend.queue.ServiceQueue;
@@ -25,6 +27,7 @@ public class StaffTokenService {
     private final ServiceQueueRepository queueRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final AuditService auditService;
+    private final CounterRepository counterRepository;
 
     @Transactional
     public List<StaffTokenResponse> getActiveTokens(UUID businessId, UUID queueId) {
@@ -38,17 +41,19 @@ public class StaffTokenService {
     }
 
     @Transactional
-    public StaffTokenResponse callNext(UUID businessId, UUID queueId) {
+    public StaffTokenResponse callNext(UUID businessId, UUID queueId, UUID counterId) {
         ServiceQueue queue = lockOwnedQueue(businessId, queueId);
 
         if (queue.getStatus() == QueueStatus.PAUSED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Queue is paused");
         }
 
+        Counter counter = freeCounter(queueId, counterId);
         QueueToken token = tokenRepository.findFirstByQueueIdAndServiceDateAndStatusOrderByTokenNumberAsc(
                         queueId, today(), TokenStatus.WAITING)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No customers waiting"));
 
+        token.assignCounter(counter);
         token.updateStatus(TokenStatus.CALLED);
         auditService.record(businessId, "TOKEN_CALLED", token.getId());
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
@@ -66,8 +71,14 @@ public class StaffTokenService {
     }
 
     @Transactional
-    public StaffTokenResponse recall(UUID businessId, UUID queueId, UUID tokenId) {
-        return changeStatus(businessId, queueId, tokenId, TokenStatus.SKIPPED, TokenStatus.CALLED);
+    public StaffTokenResponse recall(UUID businessId, UUID queueId, UUID counterId, UUID tokenId) {
+        lockOwnedQueue(businessId, queueId);
+        Counter counter = freeCounter(queueId, counterId);
+        StaffTokenResponse response = changeStatus(businessId, queueId, tokenId,
+                TokenStatus.SKIPPED, TokenStatus.CALLED);
+
+        tokenRepository.findById(tokenId).ifPresent(token -> token.assignCounter(counter));
+        return response;
     }
 
     @Transactional
@@ -102,6 +113,18 @@ public class StaffTokenService {
         auditService.record(businessId, action, token.getId());
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
         return toResponse(token);
+    }
+
+    private Counter freeCounter(UUID queueId, UUID counterId) {
+        Counter counter = counterRepository.findByIdAndQueueId(counterId, queueId)
+                .filter(Counter::isActive)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active counter not found"));
+
+        if (tokenRepository.existsByCounterIdAndServiceDateAndStatus(counterId, today(), TokenStatus.CALLED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Counter already has a called customer");
+        }
+
+        return counter;
     }
 
     private ServiceQueue lockOwnedQueue(UUID businessId, UUID queueId) {
