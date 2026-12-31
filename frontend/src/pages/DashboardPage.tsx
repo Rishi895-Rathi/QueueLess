@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import type { FormEvent } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useQueueLive } from '../useQueueLive'
+import { getRole } from '../auth'
+import QrCard from '../QrCard'
 
 type Queue = { id: string; name: string; status: string }
 type Counter = { id: string; name: string; active: boolean }
 type Token = { tokenId: string; tokenNumber: number; customerName: string; status: string }
 
 export default function DashboardPage() {
+  const navigate = useNavigate()
   const [queues, setQueues] = useState<Queue[]>([])
   const [queueId, setQueueId] = useState('')
   const [counters, setCounters] = useState<Counter[]>([])
   const [counterId, setCounterId] = useState('')
   const [tokens, setTokens] = useState<Token[]>([])
+  const [newName, setNewName] = useState('')
+  const [minutes, setMinutes] = useState('10')
   const [error, setError] = useState('')
-  const loggedIn = sessionStorage.getItem('jwt') !== null
+  const role = getRole()
+  const isAdmin = role === 'BUSINESS_ADMIN'
   const queue = queues.find((q) => q.id === queueId)
 
   const loadQueues = useCallback(() => {
@@ -37,10 +44,10 @@ export default function DashboardPage() {
   }, [queueId])
 
   useEffect(() => {
-    if (loggedIn) {
+    if (role) {
       loadQueues()
     }
-  }, [loggedIn, loadQueues])
+  }, [role, loadQueues])
 
   useEffect(() => {
     if (!queueId) {
@@ -70,28 +77,77 @@ export default function DashboardPage() {
     }
   }
 
-  if (!loggedIn) {
+  async function createQueue(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+
+    try {
+      const created = await api<Queue>('/queues', {
+        method: 'POST',
+        body: JSON.stringify({ name: newName, averageServiceMinutes: Number(minutes) }),
+      })
+      setNewName('')
+      setQueueId(created.id)
+      loadQueues()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  function logout() {
+    sessionStorage.removeItem('jwt')
+    navigate('/login')
+  }
+
+  if (!role) {
     return <Navigate to="/login" replace />
   }
 
   return (
     <main className="page">
-      <select className="input" value={queueId} onChange={(e) => setQueueId(e.target.value)}>
-        {queues.map((q) => <option key={q.id} value={q.id}>{q.name} ({q.status})</option>)}
-      </select>
-      <select className="input" value={counterId} onChange={(e) => setCounterId(e.target.value)}>
-        {counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
-      <button className="btn w-full" disabled={!counterId}
-              onClick={() => act(`/counters/${counterId}/call-next`)}>Call next</button>
-      <div className="flex gap-2">
-        {queue?.status === 'OPEN'
-          ? <button className="btn-light" onClick={() => act('/pause')}>Pause</button>
-          : <button className="btn-light" onClick={() => act('/resume')}>Resume</button>}
-        <button className="btn-light" onClick={() => act('/close')}>Close</button>
-        {queueId && <a className="btn-light" href={`/join/${queueId}`} target="_blank">Join page</a>}
+      <div className="flex justify-between">
+        {isAdmin ? (
+          <div className="flex gap-3 text-indigo-600">
+            <Link to="/staff">Staff</Link>
+            <Link to="/settings">Settings</Link>
+            <Link to="/analytics">Analytics</Link>
+          </div>
+        ) : <span />}
+        <button className="btn-light" onClick={logout}>Logout</button>
       </div>
+      {isAdmin && (
+        <form className="card" onSubmit={createQueue}>
+          <input className="input" placeholder="Nayi queue, jaise General OPD" required value={newName}
+                 onChange={(e) => setNewName(e.target.value)} />
+          <label className="block text-sm text-slate-600">
+            Ek customer mein kitne minute lagte hain?
+            <input className="input" type="number" min={1} max={240} required value={minutes}
+                   onChange={(e) => setMinutes(e.target.value)} />
+          </label>
+          <button className="btn w-full">Queue banao</button>
+        </form>
+      )}
       {error && <p className="text-red-600">{error}</p>}
+      {queueId && (
+        <>
+          <select className="input" value={queueId} onChange={(e) => setQueueId(e.target.value)}>
+            {queues.map((q) => <option key={q.id} value={q.id}>{q.name} ({q.status})</option>)}
+          </select>
+          <select className="input" value={counterId} onChange={(e) => setCounterId(e.target.value)}>
+            {counters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          <button className="btn w-full" disabled={!counterId}
+                  onClick={() => act(`/counters/${counterId}/call-next`)}>Call next</button>
+          <div className="flex gap-2">
+            {queue?.status === 'OPEN'
+              ? <button className="btn-light" onClick={() => act('/pause')}>Pause</button>
+              : <button className="btn-light" onClick={() => act('/resume')}>Resume</button>}
+            <button className="btn-light" onClick={() => act('/close')}>Close</button>
+            <a className="btn-light" href={`/join/${queueId}`} target="_blank">Join page</a>
+          </div>
+        </>
+      )}
+  {queueId && <QrCard key={queueId} queueId={queueId} />}
       {tokens.map((t) => (
         <div key={t.tokenId} className="card">
           <p className="font-semibold">#{t.tokenNumber} {t.customerName}: {t.status}</p>

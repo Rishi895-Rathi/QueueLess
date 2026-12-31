@@ -2,10 +2,13 @@ package com.queueless.backend.counter;
 
 import com.queueless.backend.queue.ServiceQueue;
 import com.queueless.backend.queue.ServiceQueueRepository;
+import com.queueless.backend.token.CounterBalancer;
+import com.queueless.backend.token.QueueChangedEvent;
 import com.queueless.backend.token.QueueTokenRepository;
 import com.queueless.backend.token.TokenStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,6 +35,8 @@ public class CounterController {
     private final CounterRepository counterRepository;
     private final ServiceQueueRepository queueRepository;
     private final QueueTokenRepository tokenRepository;
+    private final CounterBalancer counterBalancer;
+    private final ApplicationEventPublisher eventPublisher;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -39,7 +44,10 @@ public class CounterController {
     public CounterResponse create(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId,
                                   @Valid @RequestBody CreateCounterRequest request) {
         ServiceQueue queue = ownedQueue(jwt, queueId);
-        return toResponse(counterRepository.save(new Counter(queue, request.name().trim())));
+        queueRepository.findByIdForUpdate(queueId);
+        Counter counter = counterRepository.save(new Counter(queue, request.name().trim()));
+        refresh(queueId);
+        return toResponse(counter);
     }
 
     @GetMapping
@@ -49,34 +57,35 @@ public class CounterController {
         return counterRepository.findByQueueIdOrderByNameAsc(queueId).stream().map(this::toResponse).toList();
     }
 
-    @PostMapping("/{counterId}/activate")
+    @PostMapping("/{counterId}/{action:activate|deactivate|pause|resume}")
     @Transactional
-    public CounterResponse activate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId,
-                                    @PathVariable UUID counterId) {
-        return change(jwt, queueId, counterId, true);
-    }
-
-    @PostMapping("/{counterId}/deactivate")
-    @Transactional
-    public CounterResponse deactivate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId,
-                                      @PathVariable UUID counterId) {
-        return change(jwt, queueId, counterId, false);
-    }
-
-    private CounterResponse change(Jwt jwt, UUID queueId, UUID counterId, boolean active) {
+    public CounterResponse change(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID queueId,
+                                  @PathVariable UUID counterId, @PathVariable String action) {
         ownedQueue(jwt, queueId);
         queueRepository.findByIdForUpdate(queueId);
 
         Counter counter = counterRepository.findByIdAndQueueId(counterId, queueId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Counter not found"));
 
-        if (!active && tokenRepository.existsByCounterIdAndServiceDateAndStatus(
+        if (action.equals("deactivate") && tokenRepository.existsByCounterIdAndServiceDateAndStatus(
                 counterId, LocalDate.now(ZoneId.of("Asia/Kolkata")), TokenStatus.CALLED)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Serve or skip the called customer first");
         }
 
-        counter.updateActive(active);
+        switch (action) {
+            case "activate" -> counter.updateActive(true);
+            case "deactivate" -> counter.updateActive(false);
+            case "pause" -> counter.updatePaused(true);
+            default -> counter.updatePaused(false);
+        }
+
+        refresh(queueId);
         return toResponse(counter);
+    }
+
+    private void refresh(UUID queueId) {
+        counterBalancer.rebalance(queueId);
+        eventPublisher.publishEvent(new QueueChangedEvent(queueId));
     }
 
     private ServiceQueue ownedQueue(Jwt jwt, UUID queueId) {
@@ -87,6 +96,6 @@ public class CounterController {
     }
 
     private CounterResponse toResponse(Counter counter) {
-        return new CounterResponse(counter.getId(), counter.getName(), counter.isActive());
+        return new CounterResponse(counter.getId(), counter.getName(), counter.isActive(), counter.isPaused());
     }
 }

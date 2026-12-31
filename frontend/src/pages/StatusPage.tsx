@@ -57,6 +57,7 @@ export default function StatusPage() {
           {token.status === 'WAITING' && (
             <p>Aage {token.peopleAhead} log, lagbhag {token.estimatedWaitMinutes} minute (andaaza)</p>
           )}
+      {token.status === 'WAITING' && token.counterName && <p>Aapka counter: {token.counterName}</p>}
           {token.status === 'CALLED' && <p>Kripya {token.counterName ?? 'counter'} par jaayein</p>}
           {(token.status === 'WAITING' || token.status === 'CALLED') && (
             <button className="btn-light" onClick={cancel}>Token cancel karo</button>

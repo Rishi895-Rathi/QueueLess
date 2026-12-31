@@ -38,6 +38,9 @@ public class Counter {
     @Column(nullable = false)
     private boolean active;
 
+    @Column(nullable = false)
+    private boolean paused;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -50,5 +53,13 @@ public class Counter {
 
     void updateActive(boolean active) {
         this.active = active;
+    }
+
+    void updatePaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    public boolean isAvailable() {
+        return active && !paused;
     }
 }

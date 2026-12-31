@@ -35,6 +35,7 @@ public class TokenService {
     private final ApplicationEventPublisher eventPublisher;
     private final WaitTimeEstimator waitTimeEstimator;
     private final AuditService auditService;
+    private final CounterBalancer counterBalancer;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Transactional
@@ -67,6 +68,7 @@ public class TokenService {
         ));
 
         token.updateCustomerEmail(request.customerEmail());
+        counterBalancer.assign(token);
 
         long peopleAhead = countPeopleAhead(token);
         eventPublisher.publishEvent(new QueueChangedEvent(queueId));
@@ -115,7 +117,8 @@ public class TokenService {
             peopleAhead = countPeopleAhead(token);
         }
 
-        if (token.getStatus() == TokenStatus.CALLED && token.getCounter() != null) {
+        if (token.getCounter() != null
+                && (token.getStatus() == TokenStatus.CALLED || token.getStatus() == TokenStatus.WAITING)) {
             counterName = token.getCounter().getName();
         }
 
@@ -126,6 +129,12 @@ public class TokenService {
     }
 
     private long countPeopleAhead(QueueToken token) {
+        if (token.getCounter() != null) {
+            return tokenRepository.countByCounterIdAndServiceDateAndStatusAndTokenNumberLessThan(
+                    token.getCounter().getId(), token.getServiceDate(), TokenStatus.WAITING,
+                    token.getTokenNumber());
+        }
+
         return tokenRepository.countByQueueIdAndServiceDateAndStatusAndTokenNumberLessThan(
                 token.getQueue().getId(), token.getServiceDate(), TokenStatus.WAITING, token.getTokenNumber());
     }

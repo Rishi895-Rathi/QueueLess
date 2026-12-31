@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { getRole } from '../auth'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -18,7 +19,7 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       })
       sessionStorage.setItem('jwt', result.accessToken)
-      navigate('/dashboard')
+      navigate(getRole() === 'SUPER_ADMIN' ? '/admin' : '/dashboard')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -26,7 +27,7 @@ export default function LoginPage() {
 
   return (
     <main className="page">
-      <h1 className="text-2xl font-bold">Staff login</h1>
+      <h1 className="text-2xl font-bold">Login</h1>
       <form className="card" onSubmit={login}>
         <input className="input" type="email" placeholder="Email" value={email} required
                onChange={(e) => setEmail(e.target.value)} />
@@ -35,6 +36,7 @@ export default function LoginPage() {
         {error && <p className="text-red-600">{error}</p>}
         <button className="btn w-full">Login</button>
       </form>
+      <Link className="text-indigo-600" to="/register">Naya business? Register karo</Link>
     </main>
   )
 }
